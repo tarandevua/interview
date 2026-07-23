@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { healthService } from '../services/HealthService';
+import { healthService } from '@/services/HealthService';
 
 export function useHealth() {
   return useQuery({
