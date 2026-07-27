@@ -1,8 +1,8 @@
 # Full-Stack Interview Starter
 
 A deliberately small, production-minded starter for a live-coding interview. It
-contains a Laravel REST API and a React client, with one health-check flow and no
-domain solution, authentication, users, or CRUD.
+contains a Laravel REST API and a React client for listing and creating events.
+Authentication and user management are intentionally out of scope.
 
 ## Technology
 
@@ -16,13 +16,20 @@ domain solution, authentication, users, or CRUD.
 .
 ├── backend/
 │   ├── app/
+│   │   ├── Enums/
+│   │   │   └── EventStatus.php
 │   │   ├── Http/
 │   │   │   ├── Controllers/
+│   │   │   │   ├── Api/
+│   │   │   │   │   └── EventController.php
 │   │   │   │   └── HealthController.php
 │   │   │   ├── Requests/
+│   │   │   │   └── StoreEventRequest.php
 │   │   │   └── Resources/
+│   │   │       ├── EventResource.php
 │   │   │       └── HealthResource.php
 │   │   ├── Models/
+│   │   │   └── Event.php
 │   │   ├── Repositories/
 │   │   └── Services/
 │   │       └── HealthService.php
@@ -36,28 +43,37 @@ domain solution, authentication, users, or CRUD.
 │   │   └── web.php
 │   └── tests/
 │       └── Feature/
+│           ├── Api/
+│           │   └── EventControllerTest.php
 │           └── HealthTest.php
 ├── frontend/
 │   ├── src/
 │   │   ├── api/
-│   │   │   └── ApiClient.ts
+│   │   │   ├── client.ts
+│   │   │   └── events.ts
 │   │   ├── components/
+│   │   │   ├── CreateEventForm.tsx
+│   │   │   └── EventList.tsx
 │   │   ├── hooks/
+│   │   │   ├── useCreateEvent.ts
+│   │   │   ├── useEvents.ts
 │   │   │   └── useHealth.ts
 │   │   ├── pages/
 │   │   │   └── Home.tsx
 │   │   ├── services/
 │   │   │   └── HealthService.ts
 │   │   ├── types/
+│   │   │   ├── Event.ts
 │   │   │   └── Health.ts
 │   │   └── utils/
+│   │       └── date.ts
 │   └── .env.example
 └── README.md
 ```
 
-The empty `Models`, `Repositories`, `Requests`, `components`, and `utils`
-directories are intentional. They show where interview code belongs without
-introducing abstractions before a use case requires them.
+The empty `Repositories` directory is intentional. It shows where a future
+persistence boundary belongs without introducing one before a use case requires
+it.
 
 ## Prerequisites
 
@@ -82,7 +98,7 @@ composer run setup
 ```
 
 `composer run setup` creates `.env`, creates the local SQLite database, generates
-the application key, and runs the framework infrastructure migrations.
+the application key, and runs all migrations.
 
 To use PostgreSQL instead, create the database, copy the environment file, and
 set the standard Laravel database variables before migrating:
@@ -147,6 +163,28 @@ provided as a comma-separated `CORS_ALLOWED_ORIGINS` value.
 
 ## API
 
+### Events
+
+| Method | Endpoint              | Description       |
+| ------ | --------------------- | ----------------- |
+| GET    | `/api/events`         | List events       |
+| POST   | `/api/events`         | Create an event   |
+| GET    | `/api/events/{event}` | Retrieve an event |
+
+Create requests accept:
+
+```json
+{
+  "name": "Technical Interview",
+  "starts_at": "2026-08-15T18:30:00+00:00",
+  "status": "draft"
+}
+```
+
+Allowed statuses are `draft`, `published`, and `cancelled`. Successful creation
+returns HTTP 201. Validation failures return HTTP 422, and missing events return
+HTTP 404.
+
 ### `GET /api/health`
 
 Request:
@@ -165,25 +203,13 @@ Expected response:
 }
 ```
 
-The frontend initially displays:
+## Frontend behavior
 
-```text
-Loading...
-```
-
-If the request fails, it displays:
-
-```text
-Error
-```
-
-When the request succeeds, it displays:
-
-```json
-{
-  "status": "ok"
-}
-```
+The home page fetches and renders event names, local dates, and statuses. It
+provides loading and API-error states and a creation form for all supported
+fields. Laravel validation messages are rendered next to their corresponding
+inputs. While creation and the subsequent list refetch are running, the form
+controls and submit button are disabled.
 
 ## Quality checks
 
@@ -207,15 +233,16 @@ npm run build
 
 ## Architecture notes
 
-- Controllers translate HTTP concerns and delegate to services.
+- Controllers coordinate HTTP concerns and use services when a use case warrants
+  a separate application layer.
 - Services contain use-case logic and remain independent of transport details.
 - API resources own response serialization.
-- Form requests should be introduced when an endpoint accepts input.
+- Form requests own authorization and validation for incoming data.
 - Repositories should be introduced only when persistence behavior needs a
   boundary beyond Eloquent.
 - The Axios instance centralizes API configuration.
 - TanStack Query owns remote request state; pages only render query outcomes.
 
-This is intentionally a starting point. Domain models, repositories, form
-requests, migrations, routes, and UI components should be added during the
-interview as the exercise requires.
+This is intentionally a starting point. Additional domain behavior, repository
+boundaries, routes, and UI components should be added only as the interview
+exercise requires.

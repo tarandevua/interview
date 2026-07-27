@@ -1,6 +1,6 @@
 import type { AxiosInstance } from 'axios';
 
-import { apiClient } from '@/api/ApiClient';
+import { apiClient } from '@/api/client';
 import type { HealthResponse } from '@/types/Health';
 
 export class HealthService {
